@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <title>Autó Nyilvántartó</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding-top: 50px; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 400px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; }
+        .rejtett { display: none; }
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    </style>
+</head>
+<body>
+    <div id="login-box" class="box">
+        <h2>Bejelentkezés</h2>
+        <input type="text" id="user" placeholder="Név (admin)">
+        <input type="password" id="pass" placeholder="Jelszó (admin123)">
+        <button onclick="login()">Belépés</button>
+    </div>
+
+    <div id="main-box" class="box rejtett" style="width: 600px;">
+        <h2>Új autó felvétele</h2>
+        <input type="text" id="m" placeholder="Márka">
+        <input type="text" id="t" placeholder="Típus">
+        <input type="number" id="e" placeholder="Évjárat (szám)">
+        <input type="number" id="a" placeholder="Ár (szám)">
+        <button onclick="add()">Mentés</button>
+        <table id="tabla">
+            <thead><tr><th>Márka</th><th>Típus</th><th>Évjárat</th><th>Ár</th></tr></thead>
+            <tbody id="lista"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function login() {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ nev: document.getElementById('user').value, jelszo: document.getElementById('pass').value })
+            });
+            if(res.ok) {
+                document.getElementById('login-box').classList.add('rejtett');
+                document.getElementById('main-box').classList.remove('rejtett');
+                load();
+            } else alert('Hiba!');
+        }
+        async function load() {
+            const res = await fetch('/api/autok');
+            const autok = await res.json();
+            document.getElementById('lista').innerHTML = autok.map(a => `<tr><td>${a.marka}</td><td>${a.tipus}</td><td>${a.evjarat}</td><td>${a.ar} Ft</td></tr>`).join('');
+        }
+        async function add() {
+            const res = await fetch('/api/autok', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    marka: document.getElementById('m').value, tipus: document.getElementById('t').value,
+                    evjarat: Number(document.getElementById('e').value), ar: Number(document.getElementById('a').value)
+                })
+            });
+            if(res.ok) load(); else alert('Hiba az adatoknál!');
+        }
+
+        async function load() {
+            const res = await fetch('/api/autok');
+            const autok = await res.json();
+            // Itt a módosított sor a törlés gombbal:
+            document.getElementById('lista').innerHTML = autok.map(a => `
+                <tr>
+                    <td>${a.marka}</td>
+                    <td>${a.tipus}</td>
+                    <td>${a.evjarat}</td>
+                    <td>${a.ar} Ft</td>
+                    <td><button style="background:red; width: 40px; padding: 5px;" onclick="torol('${a._id}')">X</button></td>
+                </tr>`).join('');
+        }
+
+        async function torol(id) {
+            if(confirm("Biztosan törlöd ezt az autót?")) {
+                await fetch('/api/autok/' + id, { method: 'DELETE' });
+                load(); // Frissíti a listát a törlés után
+            }
+        }
+
+    </script>
+</body>
+</html>
